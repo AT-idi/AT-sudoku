@@ -21,6 +21,14 @@ const server=http.createServer(async(req,res)=>{
   await page.reload();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   assert.equal(await page.getByRole('gridcell').count(),81);
+  for(const [width,height] of [[375,667],[390,844],[320,568]]){
+   await page.setViewportSize({width,height});
+   assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'portrait should fit without vertical scrolling');
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
+   assert(await page.locator('.cell').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=22),'readable larger digits');
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:`test-results/${name}-large-board.png`,fullPage:true});
   await page.getByRole('button',{name:'音乐与音效设置',exact:true}).click();
   await page.waitForFunction(()=>atMusic.ctx?.state==='running'&&!!atMusic.bus);
   assert.equal(await page.locator('#music-volume').inputValue(),'40');
@@ -34,10 +42,29 @@ const server=http.createServer(async(req,res)=>{
   // Every transition must retain the live music bus and audio context.
   await page.evaluate(()=>{window.__musicBus=atMusic.bus;window.__musicContext=atMusic.ctx});
   await page.getByRole('button',{name:'第 1 关 ▾',exact:true}).click();
+  assert.equal(await page.locator('#levelgrid button').count(),20);
+  await page.getByRole('button',{name:'下一页关卡',exact:true}).click();
+  assert.equal(await page.locator('#levelpage').textContent(),'21–40 / 100');
+  await page.getByRole('button',{name:'上一页关卡',exact:true}).click();
+  await page.screenshot({path:`test-results/${name}-level-pages.png`,fullPage:true});
   await page.getByRole('button',{name:'第2关',exact:true}).click();
   assert(await page.evaluate(()=>atMusic.bus===window.__musicBus&&atMusic.ctx===window.__musicContext));
   // Lifecycle hooks are exercised; physical screen lock/phone interruptions still require a device.
   assert(await page.evaluate(async()=>{const bus=atMusic.bus;atMusic.backgroundPause();await Promise.resolve();await atMusic.ctx.suspend();atMusic.background=false;await atMusic.start();return atMusic.ctx.state==='running'&&atMusic.bus===bus}));
+  // Finish the board through a genuine final keypad click: zero errors and zero hints.
+  const final=await page.evaluate(()=>{
+   const solution=puzzle(s.d,s.l).s,index=puzzle(s.d,s.l).p.findIndex(v=>!v);
+   s.values=[...solution];s.values[index]=0;s.mistakes=0;s.hints=0;s.won=false;render();
+   return {index,n:solution[index]};
+  });
+  await page.getByRole('gridcell').nth(final.index).click();
+  await page.getByRole('button',{name:'填入'+final.n,exact:true}).click();
+  assert.equal(await page.locator('#winstars .earned').count(),3);
+  assert.equal(await page.locator('#winstars').getAttribute('aria-label'),'获得 3 颗星，满分 3 颗星');
+  assert((await page.locator('#rating-reason').textContent()).includes('零错误'));
+  assert.equal(await page.locator('#winconfetti i').count(),36);
+  await page.screenshot({path:`test-results/${name}-three-star-victory.png`,fullPage:true});
+  await page.locator('#closewin').click();
   // Deny the origin server itself, including service-worker network fetches.
   // This avoids WebKit's synthetic-offline navigation error and proves real cache-only loading.
   online=false;

@@ -33,6 +33,27 @@ async function runTests(){
  selected=s.values.findIndex(v=>!v);const answer=puzzle(s.d,s.l).s[selected];input(answer);assert(s.values[selected]===answer,'game numeric input');
  elements.get('undo').onclick();assert(s.values[selected]===0,'game undo');elements.get('notes').onclick();input(answer);assert(s.notes[selected].includes(answer),'game notes');elements.get('hint').onclick();assert(s.values[selected]===answer&&s.hints===1,'game hint');
  assert(JSON.parse(storage['at-sudoku-v1']).game.l===45,'game save unaffected');
+
+ // UX regressions: the large stars must be the actual rating, not a single decorative glyph.
+ assert(rating(0,0)===3&&rating(1,0)===2&&rating(4,0)===1,'rating thresholds unchanged');
+ start(0,0);notesMode=false;let heard=[];const effect=atMusic.effect;atMusic.effect=kind=>{heard.push(kind);return Promise.resolve()};
+ selected=s.values.findIndex(v=>!v);const sol=puzzle(s.d,s.l).s[selected];
+ input(sol===9?1:sol+1);assert(heard.includes('error')&&s.mistakes===1,'wrong answer sound and count');
+ input(sol);assert(heard.includes('correct'),'correct answer sound');
+ start(0,0);const solution=puzzle(s.d,s.l).s;
+ const blanks=solution.map((v,i)=>!puzzle(s.d,s.l).p[i]?i:-1).filter(i=>i>=0),last=blanks[0],digit=solution[last];
+ for(let i=0;i<81;i++)if(solution[i]===digit&&i!==last)s.values[i]=digit;
+ selected=last;input(digit);assert(numberComplete(digit)&&heard.includes('collect')&&s.rewarded.includes(digit),'digit completion sound, correct collection and reward');
+ input(0);input(digit);assert(heard.filter(v=>v==='collect').length===1,'undo/re-entry cannot repeatedly earn collection');
+ start(0,0);s.values=[...puzzle(0,0).s];checkWin();
+ assert(s.mistakes===0&&s.hints===0&&records['0-0'].stars===3,'zero error zero hint earns three stars');
+ assert((elements.get('winstars').innerHTML.match(/rating-star earned/g)||[]).length===3,'three large visible earned stars');
+ assert(elements.get('rating-reason').textContent.includes('零错误'),'explicit rating reason');
+ elements.get('windialog').close();elements.get('levels').onclick();assert(elements.get('levelgrid').children.length===20&&levelPage===0,'level list limited to 20');
+ elements.get('levelnext').onclick();assert(levelPage===1&&elements.get('levelpage').textContent==='21–40 / 100','level pagination next');
+ levelPage=4;renderLevels();assert(elements.get('levelnext').disabled,'last level page disabled next');
+ levelPage=0;renderLevels();assert(elements.get('levelprev').disabled,'first level page disabled previous');
+ atMusic.effect=effect;
  TEST_RESULT.passed=true;
 }
 var testPromise=runTests().catch(e=>{TEST_RESULT.error=e.stack||String(e)});

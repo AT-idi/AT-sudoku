@@ -543,7 +543,7 @@ class ATMusic {
   async effect(kind='tap'){
     if(!this.effectsEnabled||this.background)return;
     if(!await this.init()||this.background||!this.effectsEnabled)return;
-    const ns=kind==='win'?[72,76,79,84]:kind==='error'?[48,47]:[kind==='note'?84:76];
+    const ns=kind==='win'?[72,76,79,84,88]:kind==='collect'?[79,83,86,91]:kind==='correct'?[76,83]:kind==='error'?[55,50]:[kind==='note'?84:76];
     ns.forEach((n,i)=>{
       const o=this.ctx.createOscillator(),g=this.ctx.createGain(),t=this.ctx.currentTime+.01+i*.09;
       o.type='sine';o.frequency.value=440*2**((n-69)/12);
