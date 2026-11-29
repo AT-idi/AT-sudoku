@@ -1,0 +1,2 @@
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+(async()=>{const ctx=vm.createContext({});for(const file of ['tests/fixtures.js','music.js','puzzles.js','app.js','tests/music.test.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),ctx,{filename:file});await ctx.testPromise;if(ctx.TEST_RESULT.error||!ctx.TEST_RESULT.passed)throw Error(ctx.TEST_RESULT.error||'Incomplete tests');console.log(`PASS: ${ctx.TEST_RESULT.checks.length} music/game checks`);})().catch(e=>{console.error(e);process.exitCode=1});
