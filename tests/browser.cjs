@@ -19,7 +19,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises');
   await page.locator('#music-mode').selectOption('single');
   await page.waitForFunction(()=>atMusic.active===4&&atMusic.bus);
   await page.locator('#effects-enabled').uncheck();
-  await page.locator('#music-volume').fill('25');
+  await page.locator('#music-volume').evaluate(el=>{el.value='25';el.dispatchEvent(new Event('input',{bubbles:true}))});
   assert(await page.evaluate(()=>atMusic.volume===.25&&!atMusic.effectsEnabled));
   await page.getByRole('button',{name:'返回游戏',exact:true}).last().click();
   // Every transition must retain the live music bus and audio context.
