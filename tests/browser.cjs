@@ -41,7 +41,7 @@ const server=http.createServer(async(req,res)=>{
   // Deny the origin server itself, including service-worker network fetches.
   // This avoids WebKit's synthetic-offline navigation error and proves real cache-only loading.
   online=false;
-  assert(await page.evaluate(async()=>{try{await fetch('/uncached-offline-probe',{cache:'no-store'});return false}catch{return true}}));
+  await assert.rejects(context.request.get('http://127.0.0.1:8765/uncached-offline-probe',{timeout:3000}));
   await page.reload();
   await page.getByRole('button',{name:'音乐与音效设置',exact:true}).click();
   await page.waitForFunction(()=>atMusic.ctx?.state==='running'&&atMusic.bus);
